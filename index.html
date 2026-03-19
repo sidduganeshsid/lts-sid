@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Day Tracker</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: #0d0d11;
+  color: #e0e0e0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 100px;
+}
+
+/* ── Header ── */
+header {
+  padding: 20px 24px 14px;
+  border-bottom: 1px solid #1e1e26;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.header-date {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #fff;
+}
+.header-time {
+  font-size: 0.82rem;
+  color: #555;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Trackers Panel ── */
+.panel {
+  padding: 18px 24px;
+  border-bottom: 1px solid #1a1a22;
+}
+.panel-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #444;
+  margin-bottom: 14px;
+}
+.trackers-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  min-height: 24px;
+}
+.no-trackers {
+  color: #2e2e3a;
+  font-size: 0.8rem;
+}
+
+/* ── Circle Timestamp Button ── */
+.btn-ts {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 2px solid var(--c, #6366f1);
+  background: transparent;
+  color: var(--c, #6366f1);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+  text-align: center;
+  padding: 8px;
+  transition: background 0.12s, transform 0.1s;
+  position: relative;
+  word-break: break-word;
+}
+.btn-ts:hover  { background: color-mix(in srgb, var(--c, #6366f1) 14%, transparent); }
+.btn-ts:active { transform: scale(0.93); background: color-mix(in srgb, var(--c, #6366f1) 28%, transparent); }
+.btn-ts .ripple {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c, #6366f1) 30%, transparent);
+  animation: rippleOut 0.45s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes rippleOut {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(1.5); }
+}
+
+/* ── Rectangle Duration Button ── */
+.btn-dur {
+  min-width: 108px;
+  height: 50px;
+  border-radius: 9px;
+  border: 2px solid var(--c, #10b981);
+  background: transparent;
+  color: var(--c, #10b981);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  transition: background 0.12s, box-shadow 0.12s;
+  padding: 6px 14px;
+  gap: 3px;
+}
+.btn-dur .dlabel { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.btn-dur .dstate { font-size: 0.58rem; opacity: 0.6; }
+.btn-dur:hover    { background: color-mix(in srgb, var(--c, #10b981) 12%, transparent); }
+.btn-dur.running  {
+  background: color-mix(in srgb, var(--c, #10b981) 20%, transparent);
+  animation: glow 1.8s ease-in-out infinite;
+}
+@keyframes glow {
+  0%,100% { box-shadow: 0 0 0 0   color-mix(in srgb, var(--c, #10b981) 40%, transparent); }
+  50%     { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c, #10b981) 0%,  transparent); }
+}
+
+/* ── Log Section ── */
+.log-panel {
+  flex: 1;
+  padding: 18px 24px;
+}
+.log-list { display: flex; flex-direction: column; gap: 0; }
+.log-empty {
+  color: #2e2e3a;
+  font-size: 0.82rem;
+  padding: 28px 0;
+  text-align: center;
+}
+.log-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 9px 0;
+  border-bottom: 1px solid #141418;
+}
+.log-entry:last-child { border-bottom: none; }
+.log-icon {
+  margin-top: 3px;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c, #6366f1);
+}
+.log-icon.dur { border-radius: 2px; }
+.log-body { flex: 1; }
+.log-title { font-size: 0.83rem; font-weight: 600; color: #d0d0d8; }
+.log-meta  { font-size: 0.72rem; color: #555; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.log-bar {
+  height: 3px;
+  background: var(--c, #10b981);
+  border-radius: 2px;
+  margin-top: 6px;
+  opacity: 0.45;
+}
+.log-del {
+  background: none;
+  border: none;
+  color: #333;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0 2px;
+  line-height: 1;
+  transition: color 0.15s;
+  flex-shrink: 0;
+}
+.log-del:hover { color: #e05555; }
+
+/* ── FAB ── */
+.fab {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #6366f1;
+  border: none;
+  color: #fff;
+  font-size: 1.6rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 22px rgba(99,102,241,0.5);
+  transition: background 0.15s, transform 0.1s;
+  z-index: 100;
+  line-height: 1;
+}
+.fab:hover  { background: #4f46e5; transform: scale(1.07); }
+.fab:active { transform: scale(0.94); }
+
+/* ── Modal ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.72);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: #16161e;
+  border: 1px solid #24242f;
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  padding: 26px 22px 38px;
+  width: 100%;
+  max-width: 460px;
+  transform: translateY(110%);
+  transition: transform 0.26s cubic-bezier(0.32,0.72,0,1);
+}
+.overlay.open .modal { transform: translateY(0); }
+.modal-title { font-size: 0.98rem; font-weight: 700; color: #fff; margin-bottom: 20px; }
+
+.fg { margin-bottom: 15px; }
+.fg label {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #555;
+  margin-bottom: 6px;
+}
+.fg input[type="text"] {
+  width: 100%;
+  background: #0f0f15;
+  border: 1px solid #26263a;
+  border-radius: 8px;
+  padding: 10px 13px;
+  color: #e0e0e0;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.fg input[type="text"]:focus { border-color: #6366f1; }
+
+/* Type selector */
+.type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.type-opt {
+  border: 2px solid #24242f;
+  border-radius: 10px;
+  padding: 13px 8px;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+.type-opt.sel { border-color: #6366f1; background: rgba(99,102,241,0.09); }
+.shape-preview { display: flex; align-items: center; justify-content: center; height: 38px; }
+.sp-circle { width: 34px; height: 34px; border-radius: 50%;  border: 2px solid #6366f1; }
+.sp-rect   { width: 52px; height: 28px; border-radius: 5px;  border: 2px solid #10b981; }
+.type-opt span { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #888; }
+
+/* Color swatches */
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.1s, border-color 0.1s;
+}
+.swatch.sel { border-color: #fff; transform: scale(1.18); }
+
+/* Modal actions */
+.m-actions { display: flex; gap: 10px; margin-top: 20px; }
+.m-cancel {
+  flex: 1; padding: 11px;
+  background: #1e1e26; border: 1px solid #2a2a38; border-radius: 9px;
+  color: #888; font-size: 0.83rem; font-weight: 600; cursor: pointer;
+}
+.m-create {
+  flex: 2; padding: 11px;
+  background: #6366f1; border: none; border-radius: 9px;
+  color: #fff; font-size: 0.83rem; font-weight: 600; cursor: pointer;
+  transition: background 0.15s;
+}
+.m-create:hover { background: #4f46e5; }
+
+/* Tracker right-click context menu */
+.ctx {
+  position: fixed; z-index: 500;
+  background: #1c1c26; border: 1px solid #2a2a38; border-radius: 8px;
+  padding: 4px; display: none;
+}
+.ctx.open { display: block; }
+.ctx-item {
+  padding: 8px 16px; font-size: 0.78rem; border-radius: 5px;
+  cursor: pointer; white-space: nowrap;
+}
+.ctx-del { color: #e05555; }
+.ctx-del:hover { background: #2a2a38; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-date" id="hDate"></div>
+  <div class="header-time" id="hTime"></div>
+</header>
+
+<div class="panel">
+  <div class="panel-label">Trackers</div>
+  <div class="trackers-grid" id="grid"></div>
+</div>
+
+<div class="log-panel">
+  <div class="panel-label">Log</div>
+  <div class="log-list" id="logList"></div>
+</div>
+
+<button class="fab" id="fab" title="Add tracker">+</button>
+
+<!-- Create Tracker Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-title">New Tracker</div>
+
+    <div class="fg">
+      <label>Title</label>
+      <input type="text" id="mTitle" placeholder="e.g. Wake up, Deep work…" maxlength="22" autocomplete="off" />
+    </div>
+
+    <div class="fg">
+      <label>Type</label>
+      <div class="type-grid">
+        <div class="type-opt sel" id="optTs" data-t="timestamp">
+          <div class="shape-preview"><div class="sp-circle"></div></div>
+          <span>Timestamp</span>
+        </div>
+        <div class="type-opt" id="optDur" data-t="duration">
+          <div class="shape-preview"><div class="sp-rect"></div></div>
+          <span>Duration</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="fg">
+      <label>Color</label>
+      <div class="swatches" id="swatches"></div>
+    </div>
+
+    <div class="m-actions">
+      <button class="m-cancel" id="mCancel">Cancel</button>
+      <button class="m-create" id="mCreate">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Context menu -->
+<div class="ctx" id="ctx">
+  <div class="ctx-item ctx-del" id="ctxDel">Delete tracker</div>
+</div>
+
+<script>
+const COLORS = [
+  '#6366f1','#8b5cf6','#a855f7','#ec4899',
+  '#ef4444','#f97316','#eab308','#22c55e',
+  '#10b981','#14b8a6','#3b82f6','#06b6d4'
+];
+
+// ── State (persisted) ──
+let trackers = JSON.parse(localStorage.getItem('dt_trackers') || '[]');
+let logs     = JSON.parse(localStorage.getItem('dt_logs')     || '[]');
+
+let mType  = 'timestamp';
+let mColor = COLORS[0];
+let ctxId  = null;
+
+// ── Clock ──
+function tick() {
+  const now = new Date();
+  document.getElementById('hDate').textContent =
+    now.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  document.getElementById('hTime').textContent =
+    now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+tick();
+setInterval(tick, 1000);
+
+// ── Swatches ──
+function renderSwatches() {
+  const el = document.getElementById('swatches');
+  el.innerHTML = '';
+  COLORS.forEach(c => {
+    const s = document.createElement('div');
+    s.className = 'swatch' + (c === mColor ? ' sel' : '');
+    s.style.background = c;
+    s.onclick = () => { mColor = c; renderSwatches(); };
+    el.appendChild(s);
+  });
+}
+
+// ── Modal ──
+document.getElementById('fab').onclick = openModal;
+document.getElementById('mCancel').onclick = closeModal;
+document.getElementById('overlay').onclick = e => { if (e.target === document.getElementById('overlay')) closeModal(); };
+document.getElementById('optTs' ).onclick = () => pickType('timestamp');
+document.getElementById('optDur').onclick = () => pickType('duration');
+
+function pickType(t) {
+  mType = t;
+  document.getElementById('optTs' ).classList.toggle('sel', t === 'timestamp');
+  document.getElementById('optDur').classList.toggle('sel', t === 'duration');
+}
+
+function openModal() {
+  document.getElementById('mTitle').value = '';
+  mType  = 'timestamp';
+  mColor = COLORS[0];
+  pickType('timestamp');
+  renderSwatches();
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('mTitle').focus(), 280);
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+document.getElementById('mCreate').onclick = () => {
+  const title = document.getElementById('mTitle').value.trim();
+  if (!title) { document.getElementById('mTitle').focus(); return; }
+  trackers.push({ id: Date.now(), title, type: mType, color: mColor });
+  save();
+  renderTrackers();
+  closeModal();
+};
+
+// ── Render trackers grid ──
+function renderTrackers() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  if (!trackers.length) {
+    grid.innerHTML = '<span class="no-trackers">Press + to add trackers</span>';
+    return;
+  }
+  trackers.forEach(t => grid.appendChild(t.type === 'timestamp' ? makeTsBtn(t) : makeDurBtn(t)));
+}
+
+function makeTsBtn(t) {
+  const btn = document.createElement('button');
+  btn.className = 'btn-ts';
+  btn.style.setProperty('--c', t.color);
+  btn.textContent = t.title;
+  btn.title = 'Log timestamp: ' + t.title;
+  btn.onclick = () => {
+    logTs(t);
+    const r = document.createElement('div');
+    r.className = 'ripple';
+    btn.appendChild(r);
+    r.style.setProperty('--c', t.color);
+    setTimeout(() => r.remove(), 500);
+  };
+  btn.oncontextmenu = e => showCtx(e, t.id);
+  return btn;
+}
+
+function makeDurBtn(t) {
+  const btn = document.createElement('button');
+  btn.className = 'btn-dur' + (t._active ? ' running' : '');
+  btn.style.setProperty('--c', t.color);
+  btn.id = 'dur_' + t.id;
+
+  const lbl = document.createElement('span');
+  lbl.className = 'dlabel';
+  lbl.textContent = t.title;
+
+  const st = document.createElement('span');
+  st.className = 'dstate';
+  st.textContent = t._active ? '● stop' : '▶ start';
+
+  btn.appendChild(lbl);
+  btn.appendChild(st);
+  btn.title = t.title;
+  btn.onclick = () => toggleDur(t);
+  btn.oncontextmenu = e => showCtx(e, t.id);
+  return btn;
+}
+
+// ── Logging ──
+function logTs(t) {
+  logs.unshift({ id: Date.now(), type:'timestamp', title:t.title, color:t.color, time: new Date().toISOString() });
+  save();
+  renderLog();
+}
+
+function toggleDur(t) {
+  if (!t._active) {
+    t._active = true;
+    t._start  = new Date().toISOString();
+  } else {
+    const end = new Date();
+    logs.unshift({
+      id: Date.now(), type:'duration', title:t.title, color:t.color,
+      start: t._start, end: end.toISOString(), ms: end - new Date(t._start)
+    });
+    t._active = false;
+    t._start  = null;
+    renderLog();
+  }
+  save();
+  renderTrackers();
+}
+
+// ── Render log ──
+function renderLog() {
+  const el = document.getElementById('logList');
+  if (!logs.length) {
+    el.innerHTML = '<div class="log-empty">No entries yet</div>';
+    return;
+  }
+  el.innerHTML = '';
+  const maxMs = Math.max(...logs.filter(e=>e.type==='duration').map(e=>e.ms), 1);
+
+  logs.forEach((e, idx) => {
+    const row  = document.createElement('div');  row.className = 'log-entry';
+    const icon = document.createElement('div');  icon.className = 'log-icon' + (e.type==='duration' ? ' dur' : '');
+    icon.style.setProperty('--c', e.color);
+    const body = document.createElement('div');  body.className = 'log-body';
+
+    const titleEl = document.createElement('div'); titleEl.className = 'log-title'; titleEl.textContent = e.title;
+    const metaEl  = document.createElement('div'); metaEl.className  = 'log-meta';
+
+    if (e.type === 'timestamp') {
+      metaEl.textContent = fmt(e.time);
+    } else {
+      metaEl.textContent = fmt(e.start) + ' → ' + fmt(e.end) + '  · ' + fmtMs(e.ms);
+      const bar = document.createElement('div');
+      bar.className = 'log-bar';
+      bar.style.setProperty('--c', e.color);
+      bar.style.width = Math.max(18, (e.ms / maxMs) * 180) + 'px';
+      body.appendChild(titleEl);
+      body.appendChild(metaEl);
+      body.appendChild(bar);
+    }
+    if (e.type === 'timestamp') { body.appendChild(titleEl); body.appendChild(metaEl); }
+
+    const del = document.createElement('button');
+    del.className = 'log-del';
+    del.textContent = '×';
+    del.title = 'Remove entry';
+    del.onclick = () => { logs.splice(idx, 1); save(); renderLog(); };
+
+    row.appendChild(icon);
+    row.appendChild(body);
+    row.appendChild(del);
+    el.appendChild(row);
+  });
+}
+
+function fmt(iso) {
+  return new Date(iso).toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+function fmtMs(ms) {
+  const s = Math.floor(ms / 1000), h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+  return h ? `${h}h ${m}m ${sec}s` : m ? `${m}m ${sec}s` : `${sec}s`;
+}
+
+// ── Context menu (delete tracker) ──
+function showCtx(e, id) {
+  e.preventDefault();
+  ctxId = id;
+  const menu = document.getElementById('ctx');
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let x = e.clientX, y = e.clientY;
+  menu.style.left = Math.min(x, vw - 160) + 'px';
+  menu.style.top  = Math.min(y, vh - 60)  + 'px';
+  menu.classList.add('open');
+}
+document.getElementById('ctxDel').onclick = () => {
+  trackers = trackers.filter(t => t.id !== ctxId);
+  save(); renderTrackers();
+  document.getElementById('ctx').classList.remove('open');
+};
+document.addEventListener('click', () => document.getElementById('ctx').classList.remove('open'));
+
+// ── Persist ──
+function save() {
+  localStorage.setItem('dt_trackers', JSON.stringify(trackers));
+  localStorage.setItem('dt_logs',     JSON.stringify(logs));
+}
+
+// ── Init ──
+renderTrackers();
+renderLog();
+</script>
+</body>
+</html>
